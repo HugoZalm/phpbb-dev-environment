@@ -1,1 +1,12 @@
 phpbb/
+
+# Productiegegevens (komen van de beheerder) en lokale runtime-data: nooit in git
+dump/*
+!dump/.gitkeep
+prod-copy/
+*.sql
+*.sql.gz
+*.sql.zip
+*.sql.bz2
+*.dump
+.env.local

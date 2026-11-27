@@ -1489,3 +1489,16 @@ Tips voor de verdere ontwikkeling:
 - Verhoog het versienummer bij iedere release.
 - Maak een back-up voordat je een extensie op een bestaand forum bijwerkt.
 - Gebruik duidelijke foutmeldingen en test ook met een lege configuratie.
+
+## Werken met een bestaande phpBB-kopie (bijvoorbeeld php-testt)
+
+Zet in `.env`: `PHPBB_SRC=../php-testt`, `COPY_PHPBB_SRC=1`, `PHPBB_WEBROOT=phpbb_prod_webroot` en `TABLE_PREFIX=phpbb3_` (de prefix van de database van die kopie). Laat je `PHPBB_SRC` leeg, dan gebruikt de omgeving de eigen dev-phpBB in `phpbb/`.
+
+1. Start de containers: `docker compose up -d --build`. De eerste keer duurt het ongeveer 5 minuten voordat de site antwoordt, omdat de codebase wordt gekopieerd.
+2. Importeer de dump van die kopie (eenmalig):
+   `docker compose exec -T db mariadb -uphpbb -pdevpassword phpbb < ../php-testt/database/admin_phpbbtest.sql`
+3. Pas de adresinstellingen aan:
+   `docker compose exec db mariadb -uphpbb -pdevpassword phpbb -e "UPDATE phpbb3_config SET config_value='/' WHERE config_name='script_path'; UPDATE phpbb3_config SET config_value='8080' WHERE config_name='server_port'; UPDATE phpbb3_config SET config_value='localhost' WHERE config_name IN ('server_name','cookie_domain');"`
+4. Open http://localhost:8080.
+
+Let op: in php-testt ontbrak `styles/comboot/template/additional_files.html`. Daar staat nu een leeg bestand, zodat het thema laadt.

@@ -1,16 +1,39 @@
-
+# Twee modi, gekozen in .env (zie .env):
+#   dev        eigen dev-phpBB in ./phpbb, dev-extensies uit ../extensions worden gelinkt
+#   productie  de productie-clone ../phpbb3; er wordt NIETS in die map aangemaakt of gewijzigd:
+#              - de clone staat read-only op /srv/phpbb3
+#              - /var/www/html is een Docker-volume waarheen de clone bij het starten wordt gekopieerd
+#              - alleen ext/, styles/ en language/ van de clone zijn schrijfbaar gemount (voor
+#                ontwikkeling in een branch); config.php, cache, files, store en uploads blijven in het volume
 services:
   web:
     build: .
     ports:
       - "8080:80"
+    environment:
+      LOAD_DEV_EXTENSIONS: ${LOAD_DEV_EXTENSIONS:-1}
+      COPY_PHPBB_SRC: ${COPY_PHPBB_SRC:-0}
+      TABLE_PREFIX: ${TABLE_PREFIX:-phpbb_}
     volumes:
-      - ./phpbb:/var/www/html
-      - ${EXTENSIONS_PATH:-../extensions}:/var/www/html/ext-external
+      - ${PHPBB_WEBROOT:-./phpbb}:/var/www/html
+      - ${PHPBB_SRC:-./phpbb}:/srv/phpbb3:ro
+      - ${PHPBB_SRC:-./phpbb}/ext:/var/www/html/ext
+      - ${PHPBB_SRC:-./phpbb}/styles:/var/www/html/styles
+      - ${PHPBB_SRC:-./phpbb}/language:/var/www/html/language
+      - ./dev-config/config.php:/var/www/html/config.php
+      - ${EXTENSIONS_PATH:-../extensions}:/ext-external
     command: >
       bash -c "
-        if [ -d /var/www/html/ext-external ]; then
-          for vendor in /var/www/html/ext-external/*; do
+        if [ \"$$COPY_PHPBB_SRC\" = \"1\" ]; then
+          echo 'Productiemodus: codebase kopieren van /srv/phpbb3 naar /var/www/html';
+          rsync -rlt --delete --exclude=/.git --exclude=/ext --exclude=/styles --exclude=/language --exclude=/config.php --exclude=/cache/ --exclude=/files/ --exclude=/store/ --exclude=/images/avatars/upload/ /srv/phpbb3/ /var/www/html/
+        fi
+        for d in cache files store images/avatars/upload; do
+          mkdir -p /var/www/html/$$d
+          chown -R www-data:www-data /var/www/html/$$d 2>/dev/null || true
+        done
+        if [ \"$$LOAD_DEV_EXTENSIONS\" = \"1\" ] && [ -d /ext-external ]; then
+          for vendor in /ext-external/*; do
             [ -d \"$$vendor\" ] || continue
             vendorname=$$(basename \"$$vendor\")
             for ext in \"$$vendor\"/*; do
@@ -46,3 +69,4 @@ services:
 
 volumes:
   phpBB_dev_db_data:
+  phpbb_prod_webroot:
