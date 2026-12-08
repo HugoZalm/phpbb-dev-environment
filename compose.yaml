@@ -9,7 +9,7 @@ services:
   web:
     build: .
     ports:
-      - "8080:80"
+      - "${WEB_PORT:-8080}:80"
     environment:
       LOAD_DEV_EXTENSIONS: ${LOAD_DEV_EXTENSIONS:-1}
       COPY_PHPBB_SRC: ${COPY_PHPBB_SRC:-0}

@@ -7,13 +7,13 @@ date: 2026-10-23
 
 # Inleiding
 
-Deze handleiding helpt je om de ontwikkelomgeving voor het phpBB-forum op een nieuwe computer op te zetten. Je krijgt een compleet lokaal forum op `http://localhost:8080`, zonder dat je PHP, Apache of een database op je eigen computer hoeft te installeren. Daarna bouw je je eerste phpBB-extensie en leer je hoe je die verpakt en op een andere omgeving uitrolt.
+Deze handleiding helpt je om de ontwikkelomgeving voor het phpBB-forum op een nieuwe computer op te zetten. Je krijgt een compleet lokaal forum op `http://localhost:8080` (de poort is instelbaar met `WEB_PORT` in `.env`), zonder dat je PHP, Apache of een database op je eigen computer hoeft te installeren. Daarna bouw je je eerste phpBB-extensie en leer je hoe je die verpakt en op een andere omgeving uitrolt.
 
 Je gebruikt hiervoor Docker. Docker draait twee containers:
 
 | Container | Wat erin zit | Waar je het voor gebruikt |
 | --- | --- | --- |
-| `web` | PHP 8.3 en Apache | Serveert phpBB op poort 8080 |
+| `web` | PHP 8.3 en Apache | Serveert phpBB op poort 8080 (instelbaar via `WEB_PORT` in `.env`) |
 | `db` | MariaDB 10.11 | Bewaart de forumdatabase |
 
 De phpBB-bestanden staan in de map `phpbb/` op je computer. Die map wordt in de `web`-container gekoppeld aan `/var/www/html`. Je extensiecode staat in `extensions/hugozalm/` en wordt gekoppeld aan `/var/www/html/ext/hugozalm`. Daardoor kun je gewoon in je eigen editor werken: wijzigingen zijn direct zichtbaar in het forum.
@@ -199,7 +199,7 @@ http://localhost:8080
 
 Je ziet nu de installatiepagina van phpBB.
 
-Als poort 8080 al door een ander programma gebruikt wordt, krijg je een foutmelding. Zie het hoofdstuk [Problemen oplossen](#problemen-oplossen) voor een oplossing.
+Gebruik je een andere poort (zie `WEB_PORT` in `.env`), dan vervang je `8080` in alle adressen in deze handleiding door die poort. Als poort 8080 al door een ander programma gebruikt wordt, krijg je een foutmelding. Zie het hoofdstuk [Problemen oplossen](#problemen-oplossen) voor een oplossing.
 
 # phpBB installeren
 
@@ -1334,11 +1334,10 @@ Voor grotere extensies kun je het buildscript van de phpBB Skeleton Extension ge
 
 ## Poort 8080 is al in gebruik
 
-Je krijgt een foutmelding zoals `port is already allocated`. Een ander programma gebruikt poort 8080. Pas in `compose.yaml` de poort aan:
+Je krijgt een foutmelding zoals `port is already allocated`. Een ander programma gebruikt poort 8080. Zet in `.env` een andere poort. Zonder `WEB_PORT` gebruikt de omgeving 8080:
 
-```yaml
-ports:
-  - "8081:80"
+```text
+WEB_PORT=8081
 ```
 
 Start daarna opnieuw:
@@ -1347,7 +1346,7 @@ Start daarna opnieuw:
 docker compose up -d
 ```
 
-Het forum staat dan op `http://localhost:8081`.
+Het forum staat dan op `http://localhost:8081`. Draai je een kopie met een eigen database (zie [Werken met een bestaande phpBB-kopie](#werken-met-een-bestaande-phpbb-kopie-bijvoorbeeld-php-testt)), pas dan ook `server_port` in de database aan naar de nieuwe poort. `scripts/import-prod-settings.sh` doet dat zelf.
 
 Controleer op Windows welk programma de poort gebruikt:
 
@@ -1497,8 +1496,8 @@ Zet in `.env`: `PHPBB_SRC=../php-testt`, `COPY_PHPBB_SRC=1`, `PHPBB_WEBROOT=phpb
 1. Start de containers: `docker compose up -d --build`. De eerste keer duurt het ongeveer 5 minuten voordat de site antwoordt, omdat de codebase wordt gekopieerd.
 2. Importeer de dump van die kopie (eenmalig):
    `docker compose exec -T db mariadb -uphpbb -pdevpassword phpbb < ../php-testt/database/admin_phpbbtest.sql`
-3. Pas de adresinstellingen aan:
+3. Pas de adresinstellingen aan (vervang `8080` door je `WEB_PORT` als je die hebt gewijzigd):
    `docker compose exec db mariadb -uphpbb -pdevpassword phpbb -e "UPDATE phpbb3_config SET config_value='/' WHERE config_name='script_path'; UPDATE phpbb3_config SET config_value='8080' WHERE config_name='server_port'; UPDATE phpbb3_config SET config_value='localhost' WHERE config_name IN ('server_name','cookie_domain');"`
-4. Open http://localhost:8080.
+4. Open http://localhost:8080 (of de poort uit `WEB_PORT`).
 
 Let op: in php-testt ontbrak `styles/comboot/template/additional_files.html`. Daar staat nu een leeg bestand, zodat het thema laadt.
