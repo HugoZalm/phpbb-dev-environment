@@ -1501,3 +1501,17 @@ Zet in `.env`: `PHPBB_SRC=../php-testt`, `COPY_PHPBB_SRC=1`, `PHPBB_WEBROOT=phpb
 4. Open http://localhost:8080 (of de poort uit `WEB_PORT`).
 
 Let op: in php-testt ontbrak `styles/comboot/template/additional_files.html`. Daar staat nu een leeg bestand, zodat het thema laadt.
+
+## AI Search-service
+
+`docker compose up` start naast `web` en `db` ook de service `ai-search` (Spring Boot + Lucene, poort 8086), gebouwd uit `../phpbb3/services/ai-search-service` met `ai-search.Dockerfile`. De index staat in het volume `ai_search_data`.
+
+Vul in het ACP (AI Search) in:
+
+| Veld | Waarde |
+|---|---|
+| Base URL | `http://ai-search:8086` |
+| Client ID | `phpbb-prod` (of `AISEARCH_CLIENT_ID` uit `.env`) |
+| Shared secret | `change-me` (of `AISEARCH_SHARED_SECRET` uit `.env`) |
+
+Zet daarna "Enabled" aan en klik op "Health check". Stop een handmatig gestarte `mvn spring-boot:run` eerst, anders is poort 8086 bezet.

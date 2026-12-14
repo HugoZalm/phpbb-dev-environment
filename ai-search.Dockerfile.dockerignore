@@ -1,0 +1,4 @@
+target/
+data/
+*.bat
+*.ps1

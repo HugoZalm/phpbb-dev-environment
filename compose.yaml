@@ -22,6 +22,7 @@ services:
       - ${PHPBB_SRC:-./phpbb}/language:/var/www/html/language
       - ./dev-config/config.php:/var/www/html/config.php
       - ${EXTENSIONS_PATH:-../extensions}:/ext-external
+      - ./dev-config/ext-external.conf:/etc/apache2/conf-enabled/ext-external.conf:ro
     command: >
       bash -c "
         if [ \"$$COPY_PHPBB_SRC\" = \"1\" ]; then
@@ -51,6 +52,37 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      ai-search:
+        condition: service_started
+      qdrant:
+        condition: service_started
+
+  # AI Search-service (Spring Boot + Lucene). Bereikbaar vanuit het forum als http://ai-search:8086
+  ai-search:
+    build:
+      context: ../phpbb3/services/ai-search-service
+      dockerfile: ../../../phpbb-dev-environment/ai-search.Dockerfile
+    ports:
+      - "8086:8086"
+    environment:
+      AISEARCH_AUTH_CLIENT_ID: ${AISEARCH_CLIENT_ID:-phpbb-prod}
+      AISEARCH_AUTH_SHARED_SECRET: ${AISEARCH_SHARED_SECRET:-change-me}
+      AISEARCH_INDEX_PATH: /data/lucene-index
+    volumes:
+      - ai_search_data:/data
+    restart: unless-stopped
+
+  # Vector-store voor Chat search (optioneel, voor meer dan 50.000 chunks).
+  # Bereikbaar vanuit het forum als http://qdrant:6333; vanaf de host op http://localhost:6333.
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:-dev-qdrant-key}
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
 
   db:
     image: mariadb:10.11
@@ -70,3 +102,5 @@ services:
 volumes:
   phpBB_dev_db_data:
   phpbb_prod_webroot:
+  ai_search_data:
+  qdrant_data:
